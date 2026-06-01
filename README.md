@@ -10,6 +10,17 @@ An AI-first, privacy respecting, integrated diagnostic and development suite bui
  * **[Shell Snoopers](#the-shell-snoopers)**: Tiny tools for shining up your shell
  * **[Xorg Xtractors](#the-xorg-xtractors)**: LLM interception and injection in your Xorg
 
+## zsh-llm
+
+This is a convenience wrapper for using [`llcat`](https://github.com/day50-dev/simple-llm-cli) statefully. You can source it and it will expose the following functions:
+
+  * `change-key`: Set the default file path for where the key is to be used
+  * `change-model`: Same but for the model
+  * `change-server`: Same but for the server (`base_url` in OpenAI parlance)
+  * `change-timeout`: How long to wait for the response.
+  * `llm`: a convenient one-shot way of using llcat
+  * `llc`: a conversation wrapper version with streamdown
+    
 ## The Shell Snoopers 
 
 **shell-hook, shellwrap and wtf**
