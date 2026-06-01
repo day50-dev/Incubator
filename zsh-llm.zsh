@@ -32,8 +32,9 @@ function show-llm {
     echo "* Model: \`$LLC_MODEL\`"
     echo "* Server: \`$LLC_SERVER\`"
     echo "* Key File: \`$LLC_KEY_FILE\`"
-    echo "* Timouet: \`$LLC_TIMEOUT\`"
+    echo "* Timeout: \`$LLC_TIMEOUT\`"
   } | sd
+  echo "llcat -u '$LLC_SERVER#m=$LLC_MODEL' -to $LLC_TIMEOUT -sk @'$LLC_KEY_FILE'"
 }
 
 function change-timeout {
@@ -115,7 +116,7 @@ function llm() {
 }
 
 function llc() {
-  [[ -n "$LLC_KEY_FILE" ]] && LLC_KEY="$(< $LLC_KEY_FILE )" || LLC_KEY="any"
+  [[ -n "$LLC_KEY_FILE" ]] && LLC_KEY="@$LLC_KEY_FILE" || LLC_KEY="any"
   if [[ -r "$1" ]]; then
     CONV="$1" ursh gh:day50-dev/llcat/examples/conversation.sh -u "$LLC_SERVER" -m "$LLC_MODEL" -k "$LLC_KEY"
     exit
