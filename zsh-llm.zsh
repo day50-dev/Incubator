@@ -9,6 +9,7 @@ LLC_MODEL=
 LLC_SERVER=
 LLC_KEY_FILE=
 LLC_TIMEOUT=
+LLC_EXTRA=
 ENDL
 fi
 
@@ -33,13 +34,28 @@ function show-llm {
     echo "* Server: \`$LLC_SERVER\`"
     echo "* Key File: \`$LLC_KEY_FILE\`"
     echo "* Timeout: \`$LLC_TIMEOUT\`"
+    echo "* Extra: \`$LLC_EXTRA\`"
   } | sd
-  echo "llcat -u '$LLC_SERVER#m=$LLC_MODEL' -to $LLC_TIMEOUT -sk @'$LLC_KEY_FILE'"
+  echo "llcat ${=LLC_EXTRA} -u '$LLC_SERVER#m=$LLC_MODEL' -to $LLC_TIMEOUT -sk @'$LLC_KEY_FILE'"
+}
+
+function change-extra {
+  tmp="$(mktemp)"
+  extra="$@"
+  {
+    cat "$_secrets" | grep -v LLC_EXTRA
+    printf "LLC_EXTRA=("
+    printf "%q " "${extra[@]}"
+    printf ")\n"
+  } > "$tmp"
+  mv "$tmp" "$_secrets"
+  echo "Setting extra to $extra"
+  export LLC_EXTRA="$extra"
 }
 
 function change-timeout {
   chosen=$1
-  sed -i 's|^LLC_TIMEOUT=[^ ]*$|LLC_TIMEOUT='$chosen'|g' "$_secrets"
+  sed -i 's|^LLC_TIMEOUT=[^ ]*$|LLC_TIMEOUT="'$chosen'"|g' "$_secrets"
   echo "Setting timeout to $chosen"
   export LLC_TIMEOUT="$chosen"
 }
@@ -67,7 +83,7 @@ function change-server {
       } | sort | uniq > "${sfile}.tmp"
       mv "${sfile}.tmp" "$sfile"
       export LLC_SERVER="$chosen"
-      sed -i 's|^LLC_SERVER=[^ ]*$|LLC_SERVER='$chosen'|g' "$_secrets"
+      sed -i 's|^LLC_SERVER=[^ ]*$|LLC_SERVER="'$chosen'"|g' "$_secrets"
     fi
   else
     echo "Fine! Server unchanged!\n"
@@ -82,7 +98,7 @@ function change-model {
 
   if [[ -n "$chosen" ]]; then
     export LLC_MODEL="$chosen"
-    sed -i 's|^LLC_MODEL=[^ ]*$|LLC_MODEL='$chosen'|g' "$_secrets"
+    sed -i 's|^LLC_MODEL=[^ ]*$|LLC_MODEL="'$chosen'"|g' "$_secrets"
   else
     echo "Fine! Model unchanged!\n"
   fi
@@ -103,7 +119,7 @@ function change-key {
 
     export LLC_KEY_FILE="$chosen"
     export LLC_KEY="$(< $LLC_KEY_FILE )"
-    sed -i 's|^LLC_KEY_FILE=[^ ]*$|LLC_KEY_FILE='$chosen'|g' "$_secrets"
+    sed -i 's|^LLC_KEY_FILE=[^ ]*$|LLC_KEY_FILE="'$chosen'"|g' "$_secrets"
   else
     echo "Fine! Key unchanged!\n"
   fi
