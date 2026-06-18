@@ -35,7 +35,7 @@ function show-llm {
     cat<<ENDL
     * Model: \`$LLC_MODEL\`
     * Server: \`$LLC_SERVER\`
-    * Key File: \`$LLC_KEY\`
+    * Key: \`$LLC_KEY\`
     * Timeout: \`$LLC_TIMEOUT\`
     * Extra: \`$LLC_EXTRA\`
 \`\`\`shell
