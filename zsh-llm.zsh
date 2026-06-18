@@ -2,12 +2,14 @@
 _this_file="$0"
 _this_path="$(dirname "$_this_file")/llc-"
 _secrets="${_this_path}secrets"
+_extra="${_this_path}extra"
+[[ -e "$_extra" ]] || { echo "{}" > "$_extra" }
 
 if [[ ! -e "$_secrets" ]]; then
   cat > "$_secrets" << ENDL
 LLC_MODEL=
 LLC_SERVER=
-LLC_KEY_FILE=
+LLC_KEY=
 LLC_TIMEOUT=
 LLC_EXTRA=
 ENDL
@@ -21,8 +23,8 @@ function show-llm {
     echo "pushing to $2"
     set -x
     scp "$_secrets" "$2:$_secrets"
-    ssh "$2" "mkdir -p $(dirname "$LLC_KEY_FILE")"
-    scp "$LLC_KEY_FILE" "$2:$LLC_KEY_FILE"
+    ssh "$2" "mkdir -p $(dirname "$LLC_KEY")"
+    scp "$LLC_KEY" "$2:$LLC_KEY"
     set +x
   elif [[ "$1" == "pull" ]]; then
     echo "pulling from $2"
@@ -30,27 +32,35 @@ function show-llm {
   fi
   
   {
-    echo "* Model: \`$LLC_MODEL\`"
-    echo "* Server: \`$LLC_SERVER\`"
-    echo "* Key File: \`$LLC_KEY_FILE\`"
-    echo "* Timeout: \`$LLC_TIMEOUT\`"
-    echo "* Extra: \`$LLC_EXTRA\`"
-  } | sd
-  echo "llcat ${=LLC_EXTRA} -u '$LLC_SERVER#m=$LLC_MODEL' -to $LLC_TIMEOUT -sk @'$LLC_KEY_FILE'"
+    cat<<ENDL
+    * Model: \`$LLC_MODEL\`
+    * Server: \`$LLC_SERVER\`
+    * Key File: \`$LLC_KEY\`
+    * Timeout: \`$LLC_TIMEOUT\`
+    * Extra: \`$LLC_EXTRA\`
+\`\`\`shell
+llcat -sk '$LLC_KEY' \\
+  -eb '${LLC_EXTRA}' -to '$LLC_TIMEOUT' \\
+  -su '$LLC_SERVER#m=$LLC_MODEL' 
+\`\`\`
+ENDL
+  } | sd -cs "Style.PrettyPad=false:Style.PrettyBroken=false"
+
+cat <<ENDL
+ENDL
 }
 
 function change-extra {
-  tmp="$(mktemp)"
-  extra="$@"
+  local tmp="$(mktemp)"
+
+  $EDITOR "$_extra"
   {
-    cat "$_secrets" | grep -v LLC_EXTRA
-    printf "LLC_EXTRA=("
-    printf "%q " "${extra[@]}"
-    printf ")\n"
+    grep -v LLC_EXTRA "$_secrets"
+    echo "LLC_EXTRA='@$_extra'"
   } > "$tmp"
+
   mv "$tmp" "$_secrets"
-  echo "Setting extra to $extra"
-  export LLC_EXTRA="$extra"
+  echo "Setting extra to $_extra"
 }
 
 function change-timeout {
@@ -108,18 +118,12 @@ function change-model {
 function change-key {
   local chosen
 
-  [[ $# -gt 0 ]] && chosen="${1:-/dev/null}" || read "?Key file > " chosen
+  [[ $# -gt 0 ]] && chosen="${1:-/dev/null}" || read "?Key (use @for file) > " chosen
 
   if [[ -n "$chosen" ]]; then
-
-    if [[ ! -e "$chosen" ]]; then
-      echo "\nCan't find that key!\nIt should be a path to file, not a secret.\n"
-      return 1
-    fi
-
-    export LLC_KEY_FILE="$chosen"
-    export LLC_KEY="$(< $LLC_KEY_FILE )"
-    sed -i 's|^LLC_KEY_FILE=[^ ]*$|LLC_KEY_FILE="'$chosen'"|g' "$_secrets"
+    export LLC_KEY="$chosen"
+    export LLC_KEY="$(< $LLC_KEY )"
+    sed -i 's|^LLC_KEY=[^ ]*$|LLC_KEY="'$chosen'"|g' "$_secrets"
   else
     echo "Fine! Key unchanged!\n"
   fi
@@ -127,17 +131,18 @@ function change-key {
 }
 
 function llm() {
-  [[ -n "$LLC_KEY_FILE" ]] && LLC_KEY="$(< $LLC_KEY_FILE )" || LLC_KEY="any"
-  llcat --timeout "$LLC_TIMEOUT" -k "$LLC_KEY" -m "$LLC_MODEL" -u "$LLC_SERVER" "$@"
+  [[ -n "$LLC_KEY" ]] && LLC_KEY="$(< $LLC_KEY )" || LLC_KEY="any"
+  llcat -eb "$LLC_EXTRA" -to "$LLC_TIMEOUT" -k "$LLC_KEY" -m "$LLC_MODEL" -u "$LLC_SERVER" "$@"
 }
 
 function llc() {
-  [[ -n "$LLC_KEY_FILE" ]] && LLC_KEY="@$LLC_KEY_FILE" || LLC_KEY="any"
+  [[ -n "$LLC_KEY" ]] && LLC_KEY="$LLC_KEY" || LLC_KEY="any"
   if [[ -r "$1" ]]; then
     CONV="$1" ursh gh:day50-dev/llcat/examples/conversation.sh -u "$LLC_SERVER" -m "$LLC_MODEL" -k "$LLC_KEY"
     exit
   fi
-  convo="$(mktemp)"
+
+  local convo="$(mktemp)"
   echo "Conversation: $convo" > /dev/stderr
-  llcat --timeout "$LLC_TIMEOUT" -c "$convo" -k "$LLC_KEY" -m "$LLC_MODEL" -u "$LLC_SERVER" "$@" 2> >(jq '.' >&2) | sd
+  llcat -eb "$LLC_EXTRA" -to "$LLC_TIMEOUT" -c "$convo" -k "$LLC_KEY" -m "$LLC_MODEL" -u "$LLC_SERVER" "$@" 2> >(jq '.' >&2) | sd
 }
