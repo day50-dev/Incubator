@@ -9,7 +9,7 @@ if [[ ! -e "$_secrets" ]]; then
   cat > "$_secrets" << ENDL
 LLC_MODEL=
 LLC_SERVER=
-LLC_KEY=
+LLC_KEY=any
 LLC_TIMEOUT=
 LLC_EXTRA=
 ENDL
@@ -131,7 +131,6 @@ function change-key {
 }
 
 function llm() {
-  [[ -n "$LLC_KEY" ]] && LLC_KEY="$(< $LLC_KEY )" || LLC_KEY="any"
   llcat -eb "$LLC_EXTRA" -to "$LLC_TIMEOUT" -k "$LLC_KEY" -m "$LLC_MODEL" -u "$LLC_SERVER" "$@"
 }
 
