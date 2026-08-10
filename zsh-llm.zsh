@@ -10,7 +10,7 @@ if [[ ! -e "$_secrets" ]]; then
 LLC_MODEL=
 LLC_SERVER=
 LLC_KEY=any
-LLC_TIMEOUT=
+LLC_TIMEOUT=10
 LLC_EXTRA=
 ENDL
 fi
@@ -31,6 +31,14 @@ function show-llm {
     scp "$2:$_secrets" "$_secrets"
   fi
   
+  local eb=()
+  local to=()
+  local sk=()
+
+  [[ -n "$LLC_EXTRA" ]]   && eb=( "-eb" "$LLC_EXTRA" " ")
+  [[ -n "$LLC_TIMEOUT" ]] && to=( "-to" "$LLC_TIMEOUT" " ")
+  [[ -n "$LLC_KEY" ]]     && sk=( "-sk" "$LLC_KEY" " ")
+
   {
     cat<<ENDL
     * Model: \`$LLC_MODEL\`
@@ -39,9 +47,7 @@ function show-llm {
     * Timeout: \`$LLC_TIMEOUT\`
     * Extra: \`$LLC_EXTRA\`
 \`\`\`shell
-llcat -sk '$LLC_KEY' \\
-  -eb '${LLC_EXTRA}' -to '$LLC_TIMEOUT' \\
-  -su '$LLC_SERVER#m=$LLC_MODEL' 
+llcat ${eb[@]}${to[@]}${sk[@]}-m "$LLC_MODEL" -u "$LLC_SERVER"
 \`\`\`
 ENDL
   } | sd -cs "Style.PrettyPad=false:Style.PrettyBroken=false"
@@ -131,7 +137,15 @@ function change-key {
 }
 
 function llm() {
-  llcat -eb "$LLC_EXTRA" -to "$LLC_TIMEOUT" -k "$LLC_KEY" -m "$LLC_MODEL" -u "$LLC_SERVER" "$@"
+  local eb=()
+  local to=()
+  local sk=()
+
+  [[ -n "$LLC_EXTRA" ]]   && eb=( "-eb" "$LLC_EXTRA" )
+  [[ -n "$LLC_TIMEOUT" ]] && to=( "-to" "$LLC_TIMEOUT" )
+  [[ -n "$LLC_KEY" ]]     && sk=( "-sk" "$LLC_KEY" )
+
+  llcat "${eb[@]}" "${to[@]}" "${sk[@]}" -m "$LLC_MODEL" -u "$LLC_SERVER" "$@"
 }
 
 function llc() {
