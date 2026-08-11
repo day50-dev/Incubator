@@ -157,5 +157,5 @@ function llc() {
 
   local convo="$(mktemp)"
   echo "Conversation: $convo" > /dev/stderr
-  llcat -eb "$LLC_EXTRA" -to "$LLC_TIMEOUT" -c "$convo" -k "$LLC_KEY" -m "$LLC_MODEL" -u "$LLC_SERVER" "$@" 2> >(jq '.' >&2) | sd
+  llm -c "$convo" "$@" 2> >(jq '.' >&2) | sd
 }

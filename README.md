@@ -21,6 +21,8 @@ This is a convenience wrapper for using [`llcat`](https://github.com/day50-dev/s
   * `llm`: a convenient one-shot way of using llcat
   * `llc`: a conversation wrapper version with streamdown
     
+An installer is included: `install-zshllm.sh`
+
 ## The Shell Snoopers 
 
 **shell-hook, shellwrap and wtf**
