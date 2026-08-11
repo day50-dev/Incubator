@@ -10,7 +10,7 @@ if [[ ! -e "$_secrets" ]]; then
 LLC_MODEL=
 LLC_SERVER=
 LLC_KEY=any
-LLC_TIMEOUT=10
+LLC_TIMEOUT=
 LLC_EXTRA=
 ENDL
 fi
