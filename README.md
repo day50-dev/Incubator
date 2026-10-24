@@ -35,6 +35,17 @@ Moved to [Zummoner](https://github.com/day50-dev/Zummoner).
 
 Moved to [ESChatch](https://github.com/day50-dev/ESChatch).
 
+### fix-json.zsh
+
+A zle widget that repairs broken JSON right on your command line, so that `curl -d '{name: "bob", tags: [a, b,]'` becomes valid before you hit enter. Put your cursor anywhere inside the quoted JSON and press `^Xj`. 
+
+It finds the surrounding quotes (preferring the `'` shell wrapper, falling back to `"`, and running to end-of-line if you forgot the closing quote), sends the inside through [jsonrepair](https://github.com/josdejong/jsonrepair), and swaps the result back in with the quotes intact.
+
+```bash
+npm i -g jsonrepair
+source fix-json.zsh
+```
+
 ### Tabchat
 
 This is a fairly simple script you can just add to your `.{shell}sh`:
